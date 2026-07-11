@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Behaviour Guardian</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="insignia" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20">
+        <path d="M12 2 L21 6 V11 C21 16.5 17.2 20.7 12 22 C6.8 20.7 3 16.5 3 11 V6 Z"
+              fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path d="M8.5 12 L11 14.5 L15.5 9.5" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <div class="header-text">
+      <div class="wordmark">Behaviour Guardian</div>
+      <div class="host" id="host-name">this site</div>
+    </div>
+  </header>
+
+  <section class="pulse-section">
+    <div class="pulse-strip" id="pulse-strip" aria-hidden="true"></div>
+  </section>
+
+  <section class="score-section">
+    <div class="score-value" id="score-value">--</div>
+    <div class="score-level" id="level-label">Checking&hellip;</div>
+  </section>
+
+  <section class="reasons" id="reasons" aria-live="polite"></section>
+
+  <section class="automation-section" id="automation-section" hidden>
+    <div class="automation-label">
+      <span class="automation-dot" id="automation-dot"></span>
+      Automation pattern: <span id="automation-level">--</span>
+    </div>
+    <div class="automation-note">Looks more like a script than a person on this page.</div>
+  </section>
+
+  <section class="toggle-row">
+    <label class="switch">
+      <input type="checkbox" id="trust-toggle" />
+      <span class="slider"></span>
+    </label>
+    <span class="toggle-label">Don&rsquo;t monitor this site</span>
+  </section>
+
+  <section class="toggle-row toggle-row-last">
+    <label class="switch">
+      <input type="checkbox" id="messaging-toggle" />
+      <span class="slider"></span>
+    </label>
+    <span class="toggle-label">
+      Also check if WhatsApp/Telegram Web is open
+      <span class="toggle-sublabel">Asks for permission to see if one of those tabs is open</span>
+    </span>
+  </section>
+
+  <footer class="privacy-note">
+    No keystrokes, passwords, or clipboard content are ever read or sent anywhere.
+    Everything runs locally in your browser.
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

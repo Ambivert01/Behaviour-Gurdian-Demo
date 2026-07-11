@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Behaviour Guardian",
+  "version": "0.2.0",
+  "description": "Warns you in real time when your own on-page behaviour starts to look like a scam victim's - panic typing, repeated OTP pastes, frantic tab-switching, retried failed payments - on payment, login and OTP pages.",
+  "permissions": ["storage", "activeTab"],
+  "optional_host_permissions": ["*://web.whatsapp.com/*", "*://web.telegram.org/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["riskEngine.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Behaviour Guardian"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

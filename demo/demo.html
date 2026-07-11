@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Behaviour Guardian - Live Demo</title>
+<style>
+  :root {
+    --paper: #f6f6f2; --surface: #ffffff; --ink: #1b2420; --ink-muted: #5b6660;
+    --hairline: #dcdfd9; --brand: #2f6f62;
+    --low: #2f8f5b; --low-bg: #eaf5ef;
+    --medium: #c97a1e; --medium-bg: #fbf0e2;
+    --high: #c0392b; --high-bg: #fbeae8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .shell { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .insignia { color: var(--brand); }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 22px; margin: 0; font-weight: 400; }
+  .subtitle { color: var(--ink-muted); font-size: 13px; margin: 4px 0 24px; max-width: 640px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px;
+    padding: 20px;
+  }
+  .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 14px; color: var(--ink-muted);
+    text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--ink-muted); margin-bottom: 5px; }
+  .field input {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--hairline); border-radius: 6px;
+    font-size: 14px; font-family: inherit; background: var(--paper);
+  }
+  .field input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+  .pay-btn {
+    width: 100%; padding: 11px; margin-top: 4px; border: none; border-radius: 6px;
+    background: var(--brand); color: white; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+
+  .controls { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+  .sim-btn {
+    padding: 10px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--hairline); background: var(--paper); color: var(--ink); text-align: left;
+  }
+  .sim-btn:hover { border-color: var(--brand); }
+  .sim-btn.reset { color: var(--ink-muted); font-weight: 400; }
+
+  .pulse-strip {
+    display: flex; align-items: flex-end; gap: 2px; height: 40px; padding: 8px 12px;
+    background: var(--paper); border: 1px solid var(--hairline); border-radius: 6px; margin-bottom: 16px;
+  }
+  .pulse-strip .bar { flex: 1; min-width: 2px; border-radius: 1px; background: var(--low);
+    transition: height 0.15s ease, background 0.15s ease; }
+
+  .score-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .score-value { font-family: Georgia, serif; font-size: 40px; line-height: 1; }
+  .score-level { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+
+  .reasons { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; min-height: 20px; }
+  .reason { font-size: 12px; padding: 7px 10px; border-radius: 6px; background: var(--paper);
+    border: 1px solid var(--hairline); }
+  .reason-empty { font-size: 12px; color: var(--ink-muted); }
+
+  .automation-box {
+    padding: 8px 10px; border-radius: 6px; background: var(--paper); border: 1px solid var(--hairline);
+    font-size: 12px; display: none;
+  }
+  .automation-box.show { display: block; }
+  .automation-box b { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--medium); display: inline-block; }
+  .dot.HIGH { background: var(--high); } .dot.MEDIUM { background: var(--medium); }
+
+  .level-LOW .score-value { color: var(--low); } .level-LOW .score-level { color: var(--low); }
+  .level-MEDIUM .score-value { color: var(--medium); } .level-MEDIUM .score-level { color: var(--medium); }
+  .level-HIGH .score-value { color: var(--high); } .level-HIGH .score-level { color: var(--high); }
+
+  #bannerHost { position: fixed; top: 0; left: 0; right: 0; z-index: 999; }
+  .banner {
+    font-family: inherit; background: #fff4e5; border-bottom: 3px solid #d97706; color: #7c2d12;
+    padding: 14px 20px; display: flex; gap: 16px; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .banner .txt { flex: 1; font-size: 14px; line-height: 1.45; }
+  .banner .txt b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .banner button { border: none; border-radius: 6px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    font-weight: 600; background: #d97706; color: white; }
+
+  footer.note { font-size: 11px; color: var(--ink-muted); margin-top: 22px; line-height: 1.6; max-width: 640px; }
+</style>
+</head>
+<body>
+
+<div id="bannerHost"></div>
+
+<div class="shell">
+  <header>
+    <svg class="insignia" viewBox="0 0 24 24" width="24" height="24">
+      <path d="M12 2 L21 6 V11 C21 16.5 17.2 20.7 12 22 C6.8 20.7 3 16.5 3 11 V6 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M8.5 12 L11 14.5 L15.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>Behaviour Guardian &mdash; live demo</h1>
+  </header>
+  <p class="subtitle">
+    This page runs the exact same scoring engine as the browser extension, standalone, so you
+    can watch it work without installing anything. Use the buttons to play back a scripted
+    session, or type into the fields yourself. Nothing here is sent anywhere - it all runs in
+    this tab.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Demo payment page</h2>
+      <div class="field">
+        <label for="demoName">Full name</label>
+        <input id="demoName" type="text" placeholder="Type here&hellip;" />
+      </div>
+      <div class="field">
+        <label for="demoUpi">UPI ID</label>
+        <input id="demoUpi" name="upi_id" type="text" placeholder="yourname@upi" />
+      </div>
+      <div class="field">
+        <label for="demoOtp">OTP</label>
+        <input id="demoOtp" name="otp" autocomplete="one-time-code" type="text" placeholder="6-digit code" />
+      </div>
+      <button class="pay-btn" id="demoPay" type="button">Pay &#8377;4,999</button>
+
+      <div class="controls">
+        <button class="sim-btn" id="simNormal">&#9654; Simulate a calm, normal user</button>
+        <button class="sim-btn" id="simScam">&#9888; Simulate a panicked scam victim</button>
+        <button class="sim-btn" id="simBot">&#9881; Simulate a script/bot (no human)</button>
+        <button class="sim-btn reset" id="simReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="card" id="dashboard">
+      <h2>Live risk dashboard</h2>
+      <div class="pulse-strip" id="pulse"></div>
+      <div class="score-row">
+        <div class="score-value" id="scoreVal">0</div>
+        <div class="score-level" id="levelLabel">Looks calm</div>
+      </div>
+      <div class="reasons" id="reasons">
+        <div class="reason-empty">No risk signals right now.</div>
+      </div>
+      <div class="automation-box" id="autoBox">
+        <b><span class="dot" id="autoDot"></span> Automation pattern: <span id="autoLevel">--</span></b>
+        <div style="color:var(--ink-muted); margin-top:4px;">Looks more like a script than a person.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">
+    Same rule: a single odd action never crosses "looks calm" on its own - at least two distinct
+    behavioural signals have to fire together before this shows anything higher. Score resets are
+    intentional (a fresh "episode"); the real extension does the same on navigation.
+  </footer>
+</div>
+
+<script>
+/* ---- Risk engine (identical logic to extension/riskEngine.js) ---- */
+const WINDOW_SHORT_MS = 8000, WINDOW_MEDIUM_MS = 45000;
+const IDLE_GAP_MS = 15000, BURST_WINDOW_MS = 4000, BURST_MIN_COUNT = 6, FAST_DWELL_MS = 6000;
+const WEIGHTS = { rapidTyping:20, highBackspace:15, multiPaste:20, sensitivePasteRepeat:10,
+  focusChurn:15, fieldRevisit:15, panicClick:15, retrySameControl:15, tabSwitch:15,
+  scrollJitter:10, idleThenBurst:15, fastDwellSubmit:15, rushedSubmit:15, sensitiveContext:10, newDomain:8 };
+const THRESHOLDS = { rapidTypingCount:15, highBackspaceCount:5, multiPasteCount:3, focusChurnCount:10,
+  fieldRevisitCount:3, panicClickCount:12, retrySameControlCount:3, tabSwitchCount:3,
+  scrollJumpCount:4 };
+function now(){ return Date.now(); }
+function countByKey(entries){ const c=new Map(); for(const e of entries) c.set(e.key,(c.get(e.key)||0)+1);
+  let m=0; for(const v of c.values()) if(v>m) m=v; return m; }
+
+class BehaviourRiskEngine {
+  constructor(){
+    this.startTime = now();
+    this.events = { keydown:[], backspace:[], paste:[], focus:[], fieldRevisit:[], click:[],
+      submit:[], submitByControl:[], visibility:[], scrollJump:[], fastDwellSubmit:[] };
+    this.allEvents = [];
+    this.sensitiveContext = false;
+  }
+  setSensitiveContext(v){ this.sensitiveContext = !!v; }
+  _touch(){ const t=now(); this.allEvents.push(t);
+    const c=t-WINDOW_MEDIUM_MS; while(this.allEvents.length && this.allEvents[0]<c) this.allEvents.shift();
+    return t; }
+  recordKeydown(isBackspace){ const t=this._touch(); this.events.keydown.push(t); if(isBackspace) this.events.backspace.push(t); }
+  recordPaste(cat){ const t=this._touch(); this.events.paste.push({t, sensitive: cat!=='generic'}); }
+  recordFocusChange(key, sensitive){ const t=this._touch(); this.events.focus.push(t);
+    if(sensitive && key) this.events.fieldRevisit.push({t, key}); }
+  recordClick(){ const t=this._touch(); this.events.click.push(t); }
+  recordVisibilityChange(){ const t=this._touch(); this.events.visibility.push(t); }
+  recordScrollJump(){ const t=this._touch(); this.events.scrollJump.push(t); }
+  recordSubmitAttempt(key){ const t=this._touch(); this.events.submit.push(t);
+    if(key) this.events.submitByControl.push({t,key});
+    if(this.sensitiveContext && t-this.startTime<FAST_DWELL_MS) this.events.fastDwellSubmit.push(t); }
+  reset(){ Object.keys(this.events).forEach(k=>this.events[k]=[]); this.allEvents=[]; this.startTime=now(); }
+  _pruneShort(l){ const c=now()-WINDOW_SHORT_MS; while(l.length && l[0]<c) l.shift(); }
+  _pruneAll(){
+    this._pruneShort(this.events.keydown); this._pruneShort(this.events.backspace);
+    this._pruneShort(this.events.focus); this._pruneShort(this.events.click); this._pruneShort(this.events.scrollJump);
+    const m=now()-WINDOW_MEDIUM_MS;
+    this.events.paste=this.events.paste.filter(e=>e.t>=m);
+    this.events.fieldRevisit=this.events.fieldRevisit.filter(e=>e.t>=m);
+    this.events.submit=this.events.submit.filter(t=>t>=m);
+    this.events.submitByControl=this.events.submitByControl.filter(e=>e.t>=m);
+    this.events.visibility=this.events.visibility.filter(t=>t>=m);
+    this.events.fastDwellSubmit=this.events.fastDwellSubmit.filter(t=>t>=m);
+  }
+  _detectIdleThenBurst(){
+    const ev=this.allEvents; if(ev.length<BURST_MIN_COUNT+1) return false;
+    for(let i=1;i<ev.length;i++){
+      if(ev[i]-ev[i-1]>=IDLE_GAP_MS){
+        let c=0; for(let j=i;j<ev.length && ev[j]-ev[i]<=BURST_WINDOW_MS;j++) c++;
+        if(c>=BURST_MIN_COUNT) return true;
+      }
+    } return false;
+  }
+  computeScore(){
+    this._pruneAll();
+    const w=WEIGHTS, th=THRESHOLDS, br=[], cr=[]; let score=0;
+    if(this.events.keydown.length>=th.rapidTypingCount){ score+=w.rapidTyping; br.push('Very fast, continuous typing'); }
+    if(this.events.backspace.length>=th.highBackspaceCount){ score+=w.highBackspace; br.push('Repeated corrections (frequent backspace)'); }
+    if(this.events.paste.length>=th.multiPasteCount){
+      score+=w.multiPaste; br.push('Multiple paste actions in a short time');
+      if(this.events.paste.filter(e=>e.sensitive).length>=2){ score+=w.sensitivePasteRepeat; br.push('Repeated pasting into a sensitive field (OTP, card, PIN)'); }
+    }
+    if(this.events.focus.length>=th.focusChurnCount){ score+=w.focusChurn; br.push('Jumping between form fields repeatedly'); }
+    if(countByKey(this.events.fieldRevisit)>=th.fieldRevisitCount){ score+=w.fieldRevisit; br.push('Repeatedly re-checking the same sensitive field'); }
+    if(this.events.click.length>=th.panicClickCount){ score+=w.panicClick; br.push('Rapid, repeated clicking'); }
+    if(countByKey(this.events.submitByControl)>=th.retrySameControlCount){ score+=w.retrySameControl; br.push('Repeatedly retrying the same action (e.g. a failed payment)'); }
+    if(this.events.visibility.length>=th.tabSwitchCount){ score+=w.tabSwitch; br.push('Frequent switching away from this tab'); }
+    if(this.events.scrollJump.length>=th.scrollJumpCount){ score+=w.scrollJitter; br.push('Rapid, erratic scrolling'); }
+    if(this._detectIdleThenBurst()){ score+=w.idleThenBurst; br.push('A long pause followed by a sudden burst of activity'); }
+    if(this.events.fastDwellSubmit.length>0){ score+=w.fastDwellSubmit; br.push('Submitting sensitive info within seconds of arriving on this page'); }
+    if(this.events.submit.length>0){
+      const burst = this.events.keydown.length>=th.rapidTypingCount || this.events.click.length>=th.panicClickCount ||
+        this.events.paste.filter(e=>e.sensitive).length>=2;
+      if(burst){ score+=w.rushedSubmit; br.push('Submitting right after a burst of rushed activity'); }
+    }
+    if(this.sensitiveContext){ score+=w.sensitiveContext; cr.push('This looks like a payment, login or OTP page'); }
+    score=Math.min(score,100);
+    let level='LOW';
+    if(br.length>=2){ if(score>=70) level='HIGH'; else if(score>=40) level='MEDIUM'; }
+    return { score, level, reasons: br.concat(cr), behaviourSignalCount: br.length };
+  }
+}
+
+class AutomationHeuristic {
+  constructor(){ this.keydownTimes=[]; this.mousemoveTimes=[]; this.clicksChecked=0; this.clicksWithoutMovement=0; }
+  recordKeydown(){ const t=now(); this.keydownTimes.push(t); if(this.keydownTimes.length>25) this.keydownTimes.shift(); }
+  recordMousemove(){ const t=now(); this.mousemoveTimes.push(t); if(this.mousemoveTimes.length>50) this.mousemoveTimes.shift();
+    const c=t-2000; while(this.mousemoveTimes.length && this.mousemoveTimes[0]<c) this.mousemoveTimes.shift(); }
+  recordMouseClick(){ const t=now(); const moved=this.mousemoveTimes.some(m=>t-m<300);
+    this.clicksChecked++; if(!moved) this.clicksWithoutMovement++;
+    if(this.clicksChecked>30){ this.clicksChecked=15; this.clicksWithoutMovement=Math.round(this.clicksWithoutMovement/2); } }
+  computeScore(){
+    const reasons=[]; let score=0;
+    if(this.keydownTimes.length>=10){
+      const d=[]; for(let i=1;i<this.keydownTimes.length;i++) d.push(this.keydownTimes[i]-this.keydownTimes[i-1]);
+      const mean=d.reduce((a,b)=>a+b,0)/d.length;
+      const variance=d.reduce((a,b)=>a+(b-mean)*(b-mean),0)/d.length;
+      const stddev=Math.sqrt(variance);
+      if(stddev<4 && mean<200){ score+=45; reasons.push('Keystroke timing is unnaturally uniform for a human'); }
+    }
+    if(this.clicksChecked>=5){
+      const ratio=this.clicksWithoutMovement/this.clicksChecked;
+      if(ratio>=0.8){ score+=45; reasons.push('Mouse clicks are happening with no cursor movement beforehand'); }
+    }
+    score=Math.min(score,100);
+    let level='LOW'; if(score>=70) level='HIGH'; else if(score>=40) level='MEDIUM';
+    return { score, level, reasons };
+  }
+}
+
+/* ---- Demo wiring ---- */
+const engine = new BehaviourRiskEngine();
+const automation = new AutomationHeuristic();
+engine.setSensitiveContext(true); // this demo page is, deliberately, always a "payment page"
+
+const nameEl = document.getElementById('demoName');
+const upiEl = document.getElementById('demoUpi');
+const otpEl = document.getElementById('demoOtp');
+const payEl = document.getElementById('demoPay');
+
+function classifyField(el){
+  if(!el) return 'generic';
+  const auto=(el.getAttribute('autocomplete')||'').toLowerCase();
+  if(auto.includes('one-time-code')) return 'otp';
+  const probe=[el.name,el.id,el.placeholder].filter(Boolean).join(' ').toLowerCase();
+  if(/otp|cvv|pin|card|upi|password/.test(probe)) return 'sensitive';
+  return 'generic';
+}
+function fieldKey(el,cat){ return cat+'|'+((el.name||el.id||'').toLowerCase()); }
+function elementKey(el){ return (el.tagName||'x')+':'+((el.innerText||el.value||'').trim().toLowerCase().slice(0,40)); }
+
+document.addEventListener('keydown', (e)=>{ engine.recordKeydown(e.key==='Backspace'); automation.recordKeydown(); }, true);
+document.addEventListener('paste', (e)=>{ engine.recordPaste(classifyField(e.target)); }, true);
+document.addEventListener('focusin', (e)=>{ const cat=classifyField(e.target); const sens=cat!=='generic';
+  engine.recordFocusChange(sens?fieldKey(e.target,cat):null, sens); }, true);
+document.addEventListener('click', (e)=>{ engine.recordClick();
+  const label=(e.target.innerText||e.target.value||'').toLowerCase();
+  if(/pay|submit|confirm|send|transfer|verify/.test(label)) engine.recordSubmitAttempt(elementKey(e.target)); }, true);
+document.addEventListener('pointerdown', (e)=>{ if(e.pointerType==='mouse') automation.recordMouseClick(); }, true);
+let lastMove=0;
+document.addEventListener('mousemove', ()=>{ const t=now(); if(t-lastMove>100){ lastMove=t; automation.recordMousemove(); } }, true);
+document.addEventListener('visibilitychange', ()=>{ engine.recordVisibilityChange(); });
+
+/* ---- Dashboard rendering ---- */
+const pulseStrip = document.getElementById('pulse');
+for(let i=0;i<26;i++){ const b=document.createElement('div'); b.className='bar'; b.style.cssText='flex:1;min-width:2px;border-radius:1px;background:var(--low);height:3px;transition:height .15s,background .15s;'; pulseStrip.appendChild(b); }
+
+function updatePulse(level, score){
+  const color = {LOW:'var(--low)', MEDIUM:'var(--medium)', HIGH:'var(--high)'}[level];
+  const amp = 3 + (score/100)*30;
+  const jitter = level==='HIGH'?1:level==='MEDIUM'?0.5:0.15;
+  pulseStrip.querySelectorAll('.bar').forEach((bar,i)=>{
+    const wave=Math.sin(i*0.9)*0.5+0.5;
+    const noise=Math.abs((Math.sin(i*12.9898)*43758.5453)%1);
+    const h=3+amp*(wave*(1-jitter)+noise*jitter);
+    bar.style.height=Math.max(3,Math.min(36,h)).toFixed(1)+'px';
+    bar.style.background=color;
+  });
+}
+
+function render(){
+  const r = engine.computeScore();
+  const a = automation.computeScore();
+
+  document.getElementById('scoreVal').textContent = r.score;
+  document.getElementById('levelLabel').textContent =
+    {LOW:'Looks calm', MEDIUM:'Some unusual activity', HIGH:'High-pressure pattern detected'}[r.level];
+  document.getElementById('dashboard').className = 'card level-' + r.level;
+
+  const reasonsEl = document.getElementById('reasons');
+  reasonsEl.innerHTML = '';
+  if(r.reasons.length===0){
+    reasonsEl.innerHTML = '<div class="reason-empty">No risk signals right now.</div>';
+  } else {
+    for(const reason of r.reasons){
+      const d = document.createElement('div'); d.className='reason'; d.textContent=reason; reasonsEl.appendChild(d);
+    }
+  }
+
+  const autoBox = document.getElementById('autoBox');
+  if(a.score>0){
+    autoBox.classList.add('show');
+    document.getElementById('autoLevel').textContent =
+      {LOW:'Low', MEDIUM:'Medium', HIGH:'High'}[a.level];
+    document.getElementById('autoDot').className = 'dot ' + a.level;
+  } else {
+    autoBox.classList.remove('show');
+  }
+
+  updatePulse(r.level, r.score);
+
+  if(r.level==='HIGH') showBanner(); else hideBanner();
+}
+setInterval(render, 300);
+
+let bannerVisible = false;
+function showBanner(){
+  if(bannerVisible) return;
+  bannerVisible = true;
+  document.getElementById('bannerHost').innerHTML = `
+    <div class="banner" role="alert">
+      <div style="font-size:20px;">&#9888;</div>
+      <div class="txt">
+        <b>This session looks rushed or pressured.</b>
+        In the real extension this is the moment the person sees a warning banner asking them
+        to pause. In this demo it's shown here instead of over the fake form.
+      </div>
+      <button onclick="document.getElementById('bannerHost').innerHTML='';">Dismiss</button>
+    </div>`;
+}
+function hideBanner(){
+  bannerVisible = false;
+}
+
+/* ---- Scripted simulations ---- */
+function wait(ms){ return new Promise(res=>setTimeout(res,ms)); }
+function fireKeydown(el, isBackspace){ el.dispatchEvent(new KeyboardEvent('keydown', {key: isBackspace?'Backspace':'a', bubbles:true})); }
+function firePaste(el){ el.dispatchEvent(new Event('paste', {bubbles:true})); }
+function fireFocus(el){ el.dispatchEvent(new FocusEvent('focusin', {bubbles:true})); }
+function fireClickOn(el){ el.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+function fireVisibility(){ document.dispatchEvent(new Event('visibilitychange')); }
+
+async function simulateNormal(){
+  engine.reset();
+  for(let i=0;i<6;i++){ fireFocus(nameEl); fireKeydown(nameEl,false); await wait(260); }
+  fireFocus(upiEl); firePaste(upiEl); await wait(900);
+  fireFocus(otpEl); fireKeydown(otpEl,false); fireKeydown(otpEl,false); await wait(700);
+  fireClickOn(payEl);
+}
+
+async function simulateScam(){
+  engine.reset();
+  // Rapid, panicked typing + corrections into the OTP field
+  for(let i=0;i<20;i++){ fireKeydown(otpEl, i%4===0); await wait(70); }
+  // Multiple pastes into the OTP field (classic "scammer dictates the code" pattern)
+  for(let i=0;i<4;i++){ firePaste(otpEl); await wait(140); }
+  // Frantic field-jumping, re-checking the OTP field repeatedly
+  for(let i=0;i<5;i++){ fireFocus(nameEl); fireFocus(upiEl); fireFocus(otpEl); await wait(90); }
+  // Panic clicking
+  for(let i=0;i<14;i++){ fireClickOn(otpEl); await wait(50); }
+  // Switching away to "confirm with the caller" and back, a few times
+  for(let i=0;i<4;i++){ fireVisibility(); await wait(150); }
+  // Rushed final submit, right on top of all of the above
+  fireClickOn(payEl);
+}
+
+async function simulateBot(){
+  engine.reset();
+  automation.keydownTimes = [];
+  automation.mousemoveTimes = [];
+  automation.clicksChecked = 0;
+  automation.clicksWithoutMovement = 0;
+
+  // Fire real events too, so the panic dashboard also reflects the activity.
+  for(let i=0;i<18;i++){ fireKeydown(otpEl,false); await wait(50); }
+
+  // Overwrite with perfectly uniform synthetic timestamps: this is what a
+  // real automated script driving the page actually produces. Relying on
+  // setTimeout alone would make this demo flaky, since browsers don't
+  // guarantee sub-millisecond timer precision the way a script issuing
+  // raw input directly does - the detection *logic* is identical either way.
+  const base = now() - 18 * 50;
+  automation.keydownTimes = [];
+  for(let i=0;i<18;i++) automation.keydownTimes.push(base + i*50);
+
+  // Clicks with zero mousemove beforehand - never move the real cursor here.
+  for(let i=0;i<8;i++){
+    payEl.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'mouse',bubbles:true}));
+    await wait(60);
+  }
+}
+
+document.getElementById('simNormal').addEventListener('click', simulateNormal);
+document.getElementById('simScam').addEventListener('click', simulateScam);
+document.getElementById('simBot').addEventListener('click', simulateBot);
+document.getElementById('simReset').addEventListener('click', ()=>{
+  engine.reset();
+  automation.keydownTimes=[]; automation.mousemoveTimes=[]; automation.clicksChecked=0; automation.clicksWithoutMovement=0;
+  nameEl.value=''; upiEl.value=''; otpEl.value='';
+  hideBanner(); document.getElementById('bannerHost').innerHTML='';
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
